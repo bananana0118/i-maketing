@@ -31,6 +31,8 @@ import {
   type CampaignType,
 } from '../email-campaign-purpose/constants'
 import { cn } from '@/shared/libs/utils'
+import { EmailBlock } from '../email-create'
+import { renderBlockContent } from '../email-create/ui'
 
 type ConfirmSendConfigProps = { nodeId?: string }
 
@@ -88,12 +90,24 @@ export function ConfirmSendConfig({ nodeId }: ConfirmSendConfigProps) {
   const hasGmail = tokens.some((t) => t.provider === 'GMAIL')
 
   const purposeNode = nodes.find((n) => n.type === 'campaign-purpose')
-  const emailNode = nodes.find((n) => n.type === 'email')
+
+
   const addressNode = nodes.find((n) => n.type === 'address-book')
   const sendSettingsNode = nodes.find((n) => n.type === 'send-settings')
 
   const purposeData = purposeNode?.data as { campaignType?: CampaignType } | undefined
-  const emailData = emailNode?.data as { subject?: string; blocks?: unknown[] } | undefined
+  const emailNode = nodes.find((n) => n.type === 'email')
+  const emailData = emailNode?.data as {
+    blocks?: EmailBlock[]
+    brandColor?: string
+    fromName?: string
+  } | undefined
+
+  const emailBlocks = emailData?.blocks ?? []
+  const emailBrandColor = emailData?.brandColor || '#0f172a'
+
+
+
   const addressData = addressNode?.data as { recipientEmail?: string } | undefined
   const settingsData = sendSettingsNode?.data as
     | {
@@ -335,7 +349,7 @@ export function ConfirmSendConfig({ nodeId }: ConfirmSendConfigProps) {
               )}
             >
               <div className="border-b border-gray-100 px-4 py-2.5">
-                <p className="truncate text-xs text-gray-400">From: Gmail 연동 계정</p>
+                <p className="truncate text-xs text-gray-400">From: {emailData?.fromName} 연동 계정</p>
                 <p className="mt-0.5 truncate text-sm font-medium text-gray-800">
                   {subject || '(제목 없음)'}
                 </p>
@@ -343,8 +357,22 @@ export function ConfirmSendConfig({ nodeId }: ConfirmSendConfigProps) {
                   <p className="mt-0.5 truncate text-xs text-gray-400">{previewText}</p>
                 )}
               </div>
-              <div className="flex items-center justify-center px-4 py-12 text-center text-sm text-gray-400">
-                이메일 콘텐츠 미리보기
+              <div className="max-h-[600px] overflow-y-auto">
+                 {emailBlocks.length === 0 ? (
+                  <div className="flex items-center justify-center px-4 py-12 text-center text-sm text-gray-400">
+                    <div className="flex flex-col items-center justify-center py-12 text-center">
+                      <p className="text-sm text-gray-400">이메일 작성 노드에서 블록을 추가해주세요</p>
+                    </div>
+                  </div>
+                  ) : (
+                    <div className="w-full px-4 py-3 space-y-2">
+                      {emailBlocks.map((block) => (
+                      <div key={block.id} className="w-full">
+                        {renderBlockContent(block, emailBrandColor)}
+                      </div>            
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </section>
